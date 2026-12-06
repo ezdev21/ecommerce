@@ -1,4 +1,5 @@
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from tags.serializers import TagSerializer
@@ -29,11 +30,14 @@ def product_create(request):
     return Response(serializer.errors, status=400)
 
 @api_view(['PUT'])
+@permission_classes([IsAuthenticated])
 def product_update(request, product_id):
     try:
         product = Product.objects.get(id=product_id)
     except Product.DoesNotExist:
         return Response({'error': 'Product not found'}, status=404)
+    if product.user_id != request.user.id:
+        return Response({'error': 'Forbidden'}, status=403)
     
     serializer = ProductSerializer(product, data=request.data)
     if serializer.is_valid():
@@ -42,11 +46,14 @@ def product_update(request, product_id):
     return Response(serializer.errors, status=400)
 
 @api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
 def product_delete(request, product_id):
     try:
         product = Product.objects.get(id=product_id)
     except Product.DoesNotExist:
         return Response({'error': 'Product not found'}, status=404)
+    if product.user_id != request.user.id:
+        return Response({'error': 'Forbidden'}, status=403)
     
     product.delete()
     return Response({'message': f'Product {product_id} deleted successfully'},status=204)
